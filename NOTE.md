@@ -1,78 +1,58 @@
-# Note de cadrage — Le Repaire des Dés
+# Note de cadrage · Le Repaire des Dés
 
-Le Repaire des Dés est une boutique fictive de jeux de société à Rennes.
+Boutique fictive de jeux de société à Rennes. Site Local : WordPress 7.1.5, WooCommerce 11.3.1, thème Twenty Twenty-Five.
 
 ## 1. Ce que le CMS fait à notre place
 
-Dans mon précédent projet e-commerce, j’ai relié une interface React à l’API d’un back-end Strapi. Avec WordPress, nous disposons déjà d’une interface d’administration et d’outils pour gérer les pages et les images. WooCommerce ajoute les fonctions de vente.
+Notre projet précédent ([camesto/boutique-front](https://github.com/camesto/boutique-front)) reliait un front React à un back Strapi. Nous y avons tout construit à la main.
 
-| Besoin | Avec Strapi et React | Avec WordPress et WooCommerce |
+| Besoin | Strapi + React (vérifié dans l'ancien dépôt) | WordPress + WooCommerce (vérifié sur notre site) |
 | --- | --- | --- |
-| Catalogue | Définir les données des produits côté Strapi, puis les récupérer et les afficher côté React. | Utiliser les fiches produits, catégories, variations et réglages de stock. |
-| Panier et commandes | Relier l’interface aux données du panier et prévoir les règles de commande côté serveur. | Configurer le panier, la page de commande, les statuts et les e-mails fournis. |
-| Livraison, TVA et promotions | Définir les règles et prévoir leur application au total de la commande. | Paramétrer les zones de livraison, les taux de TVA et les restrictions des codes promo. |
+| Catalogue | 3 types de contenu seulement : `produit`, `categorie`, `commande`. Pas de variation ni d'attribut. | Produits simples et variables, attributs globaux (`Couleur`, `Matière`), galeries, UGS, promotions datées. |
+| Panier | Gardé dans le navigateur (`localStorage`, `frontend/src/App.jsx` l. 10-14). Le prix est converti en centimes à la main (l. 9). | Panier côté serveur, exposé par la Store API avec un `Cart-Token`. Prix déjà en centimes (`currency_minor_unit`). |
+| Commande | Le total est calculé par le navigateur puis envoyé (`App.jsx` l. 136-152). Le contrôleur est celui généré par défaut (`createCoreController`). Le stock ne baisse jamais. | Total recalculé par le serveur, stock décrémenté, e-mails envoyés. |
+| Statuts | 2 valeurs : `en-attente`, `validee` (`commande/schema.json`). | 8 statuts gérés, avec historique des notes. |
+| TVA, livraison, promo, paiement | Absents. | Réglages : TVA 20 %, zone France, code promo, virement, carte via Stripe. |
+| Comptes, médias, pages | Authentification codée dans `Auth.jsx`. | Fournis par WordPress. |
 
-Deux limites comptent pour notre boutique.
+**Deux limites du CMS.**
 
-1. **Compatibilité.** Les mises à jour de WordPress, de WooCommerce, du thème et du module de paiement demandent des tests.
-2. **Besoins spécifiques.** Un outil qui recommande un jeu selon le nombre de joueurs, leur âge et la durée disponible demanderait une extension ou du développement.
+1. **Dépendances.** L'onboarding de WooCommerce avait activé 10 extensions inutiles (Jetpack, Klaviyo, Pinterest…). Chaque extension ajoute des mises à jour à suivre et des risques. Nous les avons désactivées.
+2. **Besoins spécifiques.** Un conseiller « nombre de joueurs, âge, durée » demanderait une extension ou du code PHP. WooCommerce ne le propose pas.
 
-## 2. Le modèle de données de la boutique
+## 2. Le modèle de données d'un commerce
 
 ```mermaid
-flowchart TD
-    Cat["Catégorie"] -->|regroupe| Prod["Produit"]
-    Prod -->|se décline en| Var["Variation"]
-    Attr["Attribut"] -->|définit les options| Var
-    Client["Client"] -->|remplit| Panier["Panier"]
+flowchart LR
+    Cat[Catégorie] -->|classe| Prod[Produit]
+    Attr[Attribut] -->|options de| Prod
+    Prod -->|se décline en| Var[Variation]
+    Client[Client] -->|remplit| Panier[Panier]
     Panier -->|contient| Prod
-    Panier -->|peut utiliser| Promo["Code promo"]
-    Panier -->|sert à créer| Cmd["Commande"]
+    Panier -->|contient| Var
+    Promo[Code promo] -->|s'applique à| Panier
+    Panier -->|devient| Cmd[Commande]
     Client -->|passe| Cmd
-    Cmd -->|contient| Ligne["Ligne de commande"]
-    Ligne -->|référence| Prod
-    Ligne -->|peut préciser| Var
-    Taxe["Taxe"] -->|s’applique à| Ligne
-    Cmd -->|utilise| Liv["Mode de livraison"]
-    Cmd -->|enregistre| Paiement["Paiement"]
-    Cmd -->|conserve| Promo
+    Cmd -->|contient| Ligne[Ligne de commande]
+    Ligne -->|vise| Prod
+    Ligne -->|ou vise| Var
+    Taxe[Taxe] -->|calculée sur| Ligne
+    Liv[Mode de livraison] -->|ligne de livraison| Cmd
+    Pay[Paiement] -->|moyen et transaction| Cmd
+    Promo -->|ligne de remise| Cmd
 ```
 
-| Objet | Stockage principal |
+| Objet | Où il est stocké (préfixe `wp_`) |
 | --- | --- |
-| Produit et variation | `wp_posts` (`product` et `product_variation`) et `wp_postmeta` pour le prix, le stock et les autres données. |
-| Catégorie | `wp_terms`, `wp_term_taxonomy` et `wp_term_relationships`, sous la taxonomie `product_cat`. |
-| Attribut | Attributs globaux dans `wp_woocommerce_attribute_taxonomies`. Leurs valeurs sont stockées dans les tables de taxonomies. |
-| Client | `wp_users` et `wp_usermeta` pour les comptes. Les coordonnées de l’achat sont aussi enregistrées sur la commande, y compris pour un invité. |
-| Panier | Session dans `wp_woocommerce_sessions`. |
-| Commande | `wp_wc_orders` et ses tables associées avec HPOS. En stockage classique, `wp_posts` et `wp_postmeta`. |
-| Ligne de commande | `wp_woocommerce_order_items` et `wp_woocommerce_order_itemmeta`. |
-| Taxe | `wp_woocommerce_tax_rates` et `wp_woocommerce_tax_rate_locations` pour les taux et leurs zones d’application. |
-| Mode de livraison | `wp_woocommerce_shipping_zones` et `wp_woocommerce_shipping_zone_methods` pour la configuration. Le mode choisi figure sur la commande. |
-| Paiement | Réglages du moyen de paiement dans `wp_options`. Moyen utilisé et référence de transaction, si disponible, sur la commande. |
-| Code promo | `wp_posts` (`shop_coupon`) et `wp_postmeta` pour ses réglages et restrictions. |
+| Produit, variation | `wp_posts` (`product`, `product_variation`) + `wp_postmeta` (prix, stock, UGS) + `wp_wc_product_meta_lookup`. Exemple : variations 110 à 113 du set de dés. |
+| Catégorie | `wp_terms`, `wp_term_taxonomy` (`product_cat`), `wp_term_relationships`. |
+| Attribut | `wp_woocommerce_attribute_taxonomies` ; valeurs dans les taxonomies `pa_couleur` et `pa_matiere`. |
+| Client | Compte : `wp_users`, `wp_usermeta`. Invité : adresses copiées dans `wp_wc_order_addresses`. |
+| Panier | `wp_woocommerce_sessions`, une ligne par session ou `Cart-Token`. |
+| Commande | **HPOS vérifié** (`woocommerce_custom_orders_table_enabled = yes`) : `wp_wc_orders`, `wp_wc_order_addresses`, `wp_wc_orders_meta`. |
+| Ligne de commande | `wp_woocommerce_order_items` + `wp_woocommerce_order_itemmeta`. La commande 130 contient 3 lignes : `line_item`, `shipping`, `tax`. |
+| Taxe | `wp_woocommerce_tax_rates` (FR, 20 %) et `wp_woocommerce_tax_rate_locations`. |
+| Mode de livraison | `wp_woocommerce_shipping_zones`, `…_zone_locations`, `…_zone_methods` ; réglages dans `wp_options`. |
+| Paiement | Réglages dans `wp_options` (`woocommerce_bacs_settings`…). Moyen choisi dans `wp_wc_orders.payment_method`. |
+| Code promo | `wp_posts` (`shop_coupon`) + `wp_postmeta` (montant, minimum, date). |
 
-`wp_` est un exemple de préfixe. Le mode de stockage des commandes sera vérifié dans notre installation. [Tables WooCommerce](https://woocommerce.com/document/installed-database-tables/) · [Stockage HPOS](https://developer.woocommerce.com/docs/features/orders/high-performance-order-storage/)
-
-## 3. Le cycle de vie d’une commande
-
-| Statut | Qui déclenche le changement | Effet sur le stock |
-| --- | --- | --- |
-| Brouillon | WooCommerce peut créer une commande temporaire lorsque le client utilise le paiement par blocs. | Une réservation temporaire peut s’appliquer. |
-| En attente de paiement | Le client valide la commande et le paiement reste à confirmer. | Le stock peut être réservé selon le parcours et les réglages. |
-| En attente | Le client choisit le virement. Le marchand doit en vérifier la réception. | Le stock est décrémenté. |
-| En cours | Le prestataire confirme le paiement par carte ou le marchand confirme le virement. | Le stock est décrémenté s’il ne l’a pas déjà été. |
-| Terminée | Le marchand termine le traitement de la commande. | Aucun nouveau mouvement. |
-| Échouée | Le prestataire refuse le paiement. | Le stock est rétabli s’il avait déjà été décrémenté. |
-| Annulée | Le marchand annule, ou WooCommerce annule une commande éligible restée impayée après le délai prévu. | La réservation est libérée ou le stock décrémenté est rétabli. |
-| Remboursée | Le marchand effectue un remboursement total. | Les articles sont remis en stock si le marchand sélectionne cette option. |
-
-Ce tableau décrit le fonctionnement attendu. Nous vérifierons les statuts et le stock avec nos commandes de test. [Statuts de commande WooCommerce](https://woocommerce.com/document/managing-orders/order-statuses/)
-
-## 4. Notre choix pour Le Repaire des Dés
-
-Nous choisissons **WooCommerce** pour trois raisons.
-
-1. **Délai.** Nous pouvons saisir les **12 produits dans 3 catégories** demandés directement dans l’administration. La création d’un premier produit variable avec un prix et un stock par variation permettra de vérifier que le catalogue couvre nos besoins.
-2. **Paiement.** Le sujet demande **deux moyens de paiement de test**. WooCommerce fournit le virement et permet d’ajouter la carte via un prestataire en bac à sable. Nous vérifierons les deux parcours avec des commandes de test.
-3. **Maintenance.** L’équipe pourra modifier un prix, un stock ou un code promo depuis l’administration, sans modifier l’interface React d’un projet séparé. Nous pourrons vérifier ce point en changeant le stock d’un jeu et en contrôlant l’affichage de sa fiche.
