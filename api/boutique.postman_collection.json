@@ -1,0 +1,112 @@
+{
+  "info": {
+    "name": "Le Repaire des Dés · Store API",
+    "description": "Les 5 requêtes du sujet, à lancer dans l'ordre (Run collection). Variables : baseUrl (adresse de la boutique) et productId (un jeu en stock). cartToken et orderId sont remplis par les tests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://le-repaire-des-ds.local" },
+    { "key": "productId", "value": "89", "description": "Jeu de 54 cartes « Le Valet vert » (RDD-CAR-001), 6,90 € TTC, en stock" },
+    { "key": "cartToken", "value": "" },
+    { "key": "orderId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Liste des produits",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+        "const produits = pm.response.json();",
+        "pm.test('Prix en unités mineures (centimes)', () => {",
+        "  pm.expect(produits).to.be.an('array').that.is.not.empty;",
+        "  const p = produits.find(x => String(x.id) === pm.collectionVariables.get('productId')) || produits[0];",
+        "  pm.expect(p.prices.currency_code).to.eql('EUR');",
+        "  pm.expect(p.prices.currency_minor_unit).to.eql(2);",
+        "  pm.expect(p.prices.price).to.match(/^[0-9]+$/);",
+        "  console.log(p.name, p.prices.price, 'centimes =', Number(p.prices.price) / 10 ** p.prices.currency_minor_unit, 'EUR');",
+        "});"
+      ] } }],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/wp-json/wc/store/v1/products?per_page=20", "host": ["{{baseUrl}}"], "path": ["wp-json", "wc", "store", "v1", "products"], "query": [{ "key": "per_page", "value": "20" }] }
+      }
+    },
+    {
+      "name": "2. Panier (récupère le Cart-Token)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+        "pm.test('En-tête Cart-Token présent et mémorisé', () => {",
+        "  const jeton = pm.response.headers.get('Cart-Token');",
+        "  pm.expect(jeton, 'Cart-Token').to.be.a('string').and.not.empty;",
+        "  pm.collectionVariables.set('cartToken', jeton);",
+        "});"
+      ] } }],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/wp-json/wc/store/v1/cart", "host": ["{{baseUrl}}"], "path": ["wp-json", "wc", "store", "v1", "cart"] }
+      }
+    },
+    {
+      "name": "3. Ajout au panier",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Statut 201 (article créé dans le panier)', () => pm.response.to.have.status(201));",
+        "pm.test('Le Cart-Token envoyé revient dans les en-têtes', () => {",
+        "  pm.expect(pm.request.headers.get('Cart-Token')).to.eql(pm.collectionVariables.get('cartToken'));",
+        "  pm.expect(pm.response.headers.get('Cart-Token')).to.be.a('string').and.not.empty;",
+        "});",
+        "pm.test('Le jeu est dans le panier', () => {",
+        "  const ids = pm.response.json().items.map(i => String(i.id));",
+        "  pm.expect(ids).to.include(pm.collectionVariables.get('productId'));",
+        "});"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Cart-Token", "value": "{{cartToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"id\": {{productId}},\n  \"quantity\": 1\n}" },
+        "url": { "raw": "{{baseUrl}}/wp-json/wc/store/v1/cart/add-item", "host": ["{{baseUrl}}"], "path": ["wp-json", "wc", "store", "v1", "cart", "add-item"] }
+      }
+    },
+    {
+      "name": "4. Validation de la commande (virement)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+        "pm.test('Commande créée en attente de virement', () => {",
+        "  const r = pm.response.json();",
+        "  pm.expect(r.order_id).to.be.above(0);",
+        "  pm.expect(r.status).to.eql('on-hold');",
+        "  pm.collectionVariables.set('orderId', r.order_id);",
+        "  console.log('Commande n°', r.order_id, ': à vérifier dans WooCommerce > Commandes');",
+        "});"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Cart-Token", "value": "{{cartToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"billing_address\": {\n    \"first_name\": \"Lou\",\n    \"last_name\": \"Testeur\",\n    \"address_1\": \"3 place des Lices\",\n    \"city\": \"Rennes\",\n    \"postcode\": \"35000\",\n    \"country\": \"FR\",\n    \"email\": \"lou.testeur@exemple.test\",\n    \"phone\": \"0600000000\"\n  },\n  \"shipping_address\": {\n    \"first_name\": \"Lou\",\n    \"last_name\": \"Testeur\",\n    \"address_1\": \"3 place des Lices\",\n    \"city\": \"Rennes\",\n    \"postcode\": \"35000\",\n    \"country\": \"FR\"\n  },\n  \"customer_note\": \"Commande de test Postman\",\n  \"payment_method\": \"bacs\"\n}" },
+        "url": { "raw": "{{baseUrl}}/wp-json/wc/store/v1/checkout", "host": ["{{baseUrl}}"], "path": ["wp-json", "wc", "store", "v1", "checkout"] }
+      }
+    },
+    {
+      "name": "5. Commandes sans clé d'API (doit être refusé)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Statut 401 : accès refusé sans authentification', () => pm.response.to.have.status(401));",
+        "pm.test('Aucune commande dans la réponse', () => {",
+        "  const r = pm.response.json();",
+        "  pm.expect(r).to.not.be.an('array');",
+        "  pm.expect(r.code).to.eql('woocommerce_rest_cannot_view');",
+        "});"
+      ] } }],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/wp-json/wc/v3/orders", "host": ["{{baseUrl}}"], "path": ["wp-json", "wc", "v3", "orders"] }
+      }
+    }
+  ]
+}
