@@ -14,7 +14,7 @@ Boutique **fictive** de jeux de société à Rennes, faite pour le projet B3.2 (
 | --- | --- | --- |
 | ![Panier](captures/04-panier.jpg) | ![Commande](captures/05-commande.jpg) | ![Docker](captures/08-docker-localhost-8080.jpg) |
 
-Autres captures : [boutique](captures/02c-boutique.jpg), [fiche produit sur téléphone](captures/02b-fiche-telephone.jpg), [confirmation de commande](captures/06-confirmation.jpg), [e-mail de confirmation dans Mailpit](captures/07-email-confirmation.jpg).
+Autres captures : [boutique](captures/02c-boutique.jpg), [fiche produit sur téléphone](captures/02b-fiche-telephone.jpg), [confirmation de commande](captures/06-confirmation.jpg), [e-mail de confirmation dans Mailpit](captures/07-email-confirmation.jpg), [paiement par carte de test Stripe](captures/10-paiement-carte-stripe.jpg).
 
 ## Contenu du dépôt
 
@@ -72,7 +72,7 @@ Les e-mails ne partent pas dans Docker : il n'y a pas de Mailpit dans cette pile
   - Rupture volontaire : *Backgammon « Tric-trac breton »*, stock 0.
 - **TVA** : prix saisis TTC, taux unique de 20 % pour la France. Pas de taux réduit : les jeux de société sont au taux normal.
 - **Livraison**, zone France : livraison offerte dès 50 € (proposée en premier), Colissimo 6,90 € TTC, point relais 4,90 € TTC. WooCommerce saisit les frais hors taxes : 5,75 € et 4,083333 € HT.
-- **Paiement** : virement bancaire (RIB fictif) actif. Carte via Stripe : extension installée, **clés de test à saisir** (voir « Reste à faire »).
+- **Paiement** : virement bancaire (RIB fictif) actif. Carte via Stripe en **mode test** : clés saisies dans l'administration, jamais dans Git ni dans la sauvegarde de démonstration. Option « paiement optimisé » désactivée : elle confirme le paiement par un webhook, que Stripe ne peut pas joindre sur un site `.local`.
 - **Code promo** `TABLEE10` : −10 %, minimum 30 € d'achat, hors promotions, jusqu'au 31 janvier 2027. Testé : refusé à 6,90 €, accepté à 55,90 € (total 50,31 €).
 - **Pages légales** : Mentions légales, CGV, Politique de confidentialité, liées dans le pied de page. La case « J'ai lu et j'accepte les CGV… » est obligatoire au paiement : testé, la commande est bloquée tant qu'elle n'est pas cochée.
 - **Commande de test** dans le navigateur, de la fiche produit à l'e-mail : commandes 131, 132, 135 et 137, e-mails reçus dans Mailpit. Statuts et stock observés : voir NOTE.md, partie 3.
@@ -201,7 +201,7 @@ Toutes les photos viennent d'**Unsplash**, sous la [licence Unsplash](https://un
 
 ## Reste à faire
 
-- [ ] **Carte bancaire en bac à sable (Chadi)** : créer un compte Stripe, rester en *mode test*, puis copier les clés `pk_test_…` et `sk_test_…` dans *WooCommerce > Réglages > Paiements > Stripe*. Les clés restent dans la base du site, jamais dans Git. Payer ensuite une commande avec la carte de test `4242 4242 4242 4242`, une date future et un code quelconque. Ajouter la capture.
+- [x] **Carte bancaire en bac à sable (Chadi)** : fait le 4 décembre 2026 sur le site Local. Carte de test `4242 4242 4242 4242` : commande 143 passée en « En cours », stock baissé, e-mails reçus dans Mailpit ([capture](captures/10-paiement-carte-stripe.jpg)). La copie Docker n'a pas de clés : la carte n'y est pas active.
 - [ ] **Restauration sur une autre machine (binôme)** : depuis un clone propre, suivre « Relancer la boutique depuis un clone », puis ajouter sa capture `captures/09-restauration-binome.jpg` et son résultat ci-dessous, avec son compte GitHub.
 
 Résultat de la restauration chez le binôme : *à compléter par le binôme.*

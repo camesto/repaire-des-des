@@ -58,16 +58,16 @@ flowchart LR
 
 ## 3. Le cycle de vie d'une commande
 
-Nos tests : 2 commandes par Postman, 4 commandes passées dans le navigateur, puis des changements de statut faits comme le marchand. Pour la carte, rien n'a été observé : les clés Stripe de test ne sont pas encore saisies.
+Nos tests : des commandes par Postman et dans le navigateur, par virement et par carte de test Stripe, puis des changements de statut faits comme le marchand.
 
 | Statut | Qui le déclenche | Effet attendu sur le stock | Observé chez nous |
 | --- | --- | --- | --- |
 | Brouillon (`checkout-draft`) | WooCommerce, quand le client ouvre la page Commande (bloc). | Aucun. | Pas de brouillon restant en base. |
-| En attente de paiement | Client, avant la réponse du prestataire. | Réservé 60 min (`hold_stock_minutes`). | Non observé (pas de carte). |
+| En attente de paiement | Client, avant la réponse du prestataire. | Réservé 60 min (`hold_stock_minutes`). | Commandes 141 et 142 : note « Maintien du stock de 60 minutes ». Elles sont restées à ce statut car la confirmation de Stripe passait par un webhook, injoignable sur un site `.local`. |
 | En attente (`on-hold`) | Client qui choisit le virement. | Décrémenté. | Cartes 40 → 38 après 2 commandes ; échiquier 6 → 5 → 4. |
-| En cours (`processing`) | Prestataire (paiement accepté) ou marchand (virement reçu). | Décrémenté s'il ne l'était pas. | Commandes 130 et 132 : stock inchangé. |
+| En cours (`processing`) | Prestataire (paiement accepté) ou marchand (virement reçu). | Décrémenté s'il ne l'était pas. | Commandes 130 et 132 : stock inchangé. Commande 143 payée par carte : passée seule en cours, mallette de poker 3 → 2. |
 | Terminée | Marchand, à l'expédition. | Aucun. | Commande 132 : inchangé, e-mail « Ta commande est partie ». |
-| Échouée | Prestataire (paiement refusé). | Remis en stock. | Non observé (pas de carte). |
+| Échouée | Prestataire (paiement refusé). | Remis en stock. | Non observé (carte refusée non testée). |
 | Annulée | Marchand, ou WooCommerce si une commande reste impayée. | Remis en stock. | Commande 131 : échiquier 4 → 5. |
 | Remboursée | Marchand, remboursement total. | Remis en stock si la case est cochée. | Commande 130 : cartes 38 → 39. |
 
