@@ -63,3 +63,30 @@ Pour une autre sauvegarde : `bash scripts/restauration.sh base-AAAA-MM-JJ.sql me
 Pour arrêter : `docker compose down`. Pour tout effacer et recommencer : `docker compose down -v`.
 Les e-mails ne partent pas dans Docker : il n'y a pas de Mailpit dans cette pile.
 
+## Ce qui est configuré
+
+- **Catalogue** : 14 jeux publiés dans 3 catégories (Jeux de plateau 5, Jeux de cartes 4, Dés et petits jeux 5). Chaque jeu a une photo carrée de 1200 × 1200 px avec un texte alternatif, une description courte et une longue, une UGS (`RDD-…`) et la gestion du stock.
+  - 5 galeries : échiquier, jeu du moulin, mahjong, tarot, mallette de poker.
+  - Produit variable : *Set de 7 dés polyédriques*, 2 attributs (Couleur, Matière), 4 variations avec prix et stock (12,90 € ou 29,90 €).
+  - Promotion datée : *Mallette de poker*, 49,90 € → 39,90 € du 1er au 31 décembre 2026.
+  - Rupture volontaire : *Backgammon « Tric-trac breton »*, stock 0.
+- **TVA** : prix saisis TTC, taux unique de 20 % pour la France. Pas de taux réduit : les jeux de société sont au taux normal.
+- **Livraison**, zone France : livraison offerte dès 50 € (proposée en premier), Colissimo 6,90 € TTC, point relais 4,90 € TTC. WooCommerce saisit les frais hors taxes : 5,75 € et 4,083333 € HT.
+- **Paiement** : virement bancaire (RIB fictif) actif. Carte via Stripe : extension installée, **clés de test à saisir** (voir « Reste à faire »).
+- **Code promo** `TABLEE10` : −10 %, minimum 30 € d'achat, hors promotions, jusqu'au 31 janvier 2027. Testé : refusé à 6,90 €, accepté à 55,90 € (total 50,31 €).
+- **Pages légales** : Mentions légales, CGV, Politique de confidentialité, liées dans le pied de page. La case « J'ai lu et j'accepte les CGV… » est obligatoire au paiement : testé, la commande est bloquée tant qu'elle n'est pas cochée.
+- **Commande de test** dans le navigateur, de la fiche produit à l'e-mail : commandes 131, 132, 135 et 137, e-mails reçus dans Mailpit. Statuts et stock observés : voir NOTE.md, partie 3.
+
+## Design
+
+- Palette et polices de la charte réglées dans **Styles**. Les 3 couleurs de la charte remplacent la palette du thème, avec 5 nuances dérivées pour les fonds et les bordures. Titres en Bricolage Grotesque, texte en Source Sans 3.
+- **En-tête** (élément de modèle) : bandeau de réassurance, bloc *Logo du site*, slogan, menu, lien vers le compte, mini-panier. L'icône du site reprend la porte du logo.
+- **Pied de page** (élément de modèle) : logo, titre, slogan, liens boutique, liens légaux, adresse.
+- **Accueil en blocs** : bannière avec bouton vers la boutique, réassurance (les vrais tarifs de livraison), 4 coups de cœur, 3 rayons.
+- **Modèle Boutique** : phrase d'accueil et 3 boutons vers les rayons, ajoutés sous le titre. Sur téléphone, il n'y a pas de filtres latéraux : ces boutons évitent de passer par le menu. 12 produits par page.
+- **Modèle Fiche produit** : encadré « Livraison offerte dès 50 € · paiement · 14 jours » sous le bouton d'ajout. Il répond aux questions au moment de décider. Libellé « Rayon : » et suppression des étiquettes et marques vides.
+- **Page Commande** : l'en-tête simplifié de WooCommerce affiche le logo au lieu du titre en texte.
+- **E-mails** : logo en tête, couleurs de la charte, objets et titres tutoyés (« Merci pour ta commande ! »).
+- **390 px** : accueil et fiche produit vérifiés en émulation mobile (Chrome), sans défilement horizontal.
+- **Export** : fait le 4 décembre 2026 avec la fonction du cœur utilisée par *Éditeur > Outils > Exporter*. Nous avons ensuite copié les fichiers des polices dans `theme/assets/fonts/` et remplacé leurs adresses locales par `file:./assets/fonts/…`, pour que le thème fonctionne sur une autre adresse.
+
