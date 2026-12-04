@@ -41,6 +41,19 @@ wp option update active_plugins '[]' --format=json
 wp plugin install woocommerce woocommerce-gateway-stripe --activate
 docker compose run --rm -T cli sh -c 'rm -rf wp-content/plugins/repaire-livraison-offerte && cp -r /extension/repaire-livraison-offerte wp-content/plugins/'
 wp plugin activate repaire-livraison-offerte   # notre extension maison (bonus)
+# Paiement par carte (facultatif) : clés Stripe de test lues dans .env, jamais écrites dans le dépôt.
+# « Paiement optimisé » désactivé : il attend un webhook que Stripe ne peut pas envoyer à localhost.
+if [ -n "${STRIPE_TEST_PK:-}" ] && [ -n "${STRIPE_TEST_SK:-}" ]; then
+  docker compose run --rm -T -e STRIPE_TEST_PK -e STRIPE_TEST_SK cli $WPCLI eval '
+    $s = array_merge( (array) get_option( "woocommerce_stripe_settings", array() ), array(
+      "enabled" => "yes", "testmode" => "yes", "capture" => "yes",
+      "test_publishable_key" => getenv( "STRIPE_TEST_PK" ), "test_secret_key" => getenv( "STRIPE_TEST_SK" ),
+      "upe_checkout_experience_enabled" => "yes", "optimized_checkout_element" => "no" ) );
+    update_option( "woocommerce_stripe_settings", $s );
+    echo "Carte bancaire Stripe activée (mode test).", PHP_EOL;'
+else
+  echo "Pas de clés Stripe dans .env : carte non activée, le virement reste disponible."
+fi
 wp language core install fr_FR --activate
 wp language plugin install woocommerce fr_FR
 wp language theme install twentytwentyfive fr_FR
@@ -53,4 +66,4 @@ wp rewrite flush --hard
 wp transient delete --all
 wp cache flush
 
-echo "Boutique restaurée : $URL_RESTAURATION (compte : admin)"
+echo "Boutique restaurée : $URL_RESTAURATION (compte : admin) · e-mails : http://localhost:8025"

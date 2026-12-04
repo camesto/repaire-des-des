@@ -23,6 +23,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     ports:
       - "8080:80"
     environment:
@@ -33,6 +35,13 @@ services:
       WORDPRESS_TABLE_PREFIX: wp_
     volumes:
       - wp_data:/var/www/html
+      - ./docker/mailpit.php:/var/www/html/wp-content/mu-plugins/mailpit.php:ro
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "8025:8025"              # boîte de réception des e-mails de la boutique : http://localhost:8025
 
   cli:
     image: wordpress:cli-php8.3
