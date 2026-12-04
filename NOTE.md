@@ -56,3 +56,25 @@ flowchart LR
 | Paiement | Réglages dans `wp_options` (`woocommerce_bacs_settings`…). Moyen choisi dans `wp_wc_orders.payment_method`. |
 | Code promo | `wp_posts` (`shop_coupon`) + `wp_postmeta` (montant, minimum, date). |
 
+## 3. Le cycle de vie d'une commande
+
+Nos tests : 2 commandes par Postman, 4 commandes passées dans le navigateur, puis des changements de statut faits comme le marchand. Pour la carte, rien n'a été observé : les clés Stripe de test ne sont pas encore saisies.
+
+| Statut | Qui le déclenche | Effet attendu sur le stock | Observé chez nous |
+| --- | --- | --- | --- |
+| Brouillon (`checkout-draft`) | WooCommerce, quand le client ouvre la page Commande (bloc). | Aucun. | Pas de brouillon restant en base. |
+| En attente de paiement | Client, avant la réponse du prestataire. | Réservé 60 min (`hold_stock_minutes`). | Non observé (pas de carte). |
+| En attente (`on-hold`) | Client qui choisit le virement. | Décrémenté. | Cartes 40 → 38 après 2 commandes ; échiquier 6 → 5 → 4. |
+| En cours (`processing`) | Prestataire (paiement accepté) ou marchand (virement reçu). | Décrémenté s'il ne l'était pas. | Commandes 130 et 132 : stock inchangé. |
+| Terminée | Marchand, à l'expédition. | Aucun. | Commande 132 : inchangé, e-mail « Ta commande est partie ». |
+| Échouée | Prestataire (paiement refusé). | Remis en stock. | Non observé (pas de carte). |
+| Annulée | Marchand, ou WooCommerce si une commande reste impayée. | Remis en stock. | Commande 131 : échiquier 4 → 5. |
+| Remboursée | Marchand, remboursement total. | Remis en stock si la case est cochée. | Commande 130 : cartes 38 → 39. |
+
+## 4. Notre arbitrage : WooCommerce
+
+1. **Délai.** Le 4 décembre 2026, en une séance, nous avons publié 14 produits dans 3 catégories, un produit variable à 4 variations, la TVA, 3 modes de livraison, un code promo et les pages légales. Notre ancien back Strapi n'avait que 3 types de contenu et aucune de ces règles.
+2. **Coût et dépendances.** La boutique tourne avec 2 extensions gratuites de wordpress.org : WooCommerce et WooCommerce Stripe Gateway. Le paiement par carte n'est pas à coder. Seuls les frais par transaction de Stripe s'appliqueraient en production. L'ancien projet déclarait 14 paquets npm côté back et 7 côté front, à maintenir nous-mêmes.
+3. **Maintenance et reprise.** Le gérant change un prix ou un stock dans l'administration, sans redéployer d'application. La boutique se reconstruit depuis le dépôt : restauration Docker mesurée à 79 s, avec 2 extensions réinstallées automatiquement.
+
+Le sur-mesure resterait pertinent pour un parcours très spécifique, comme le conseiller de jeux, ou pour un très gros volume.
