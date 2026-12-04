@@ -1,0 +1,29 @@
+# Secrets et réglages locaux
+.env
+*.key
+*.pem
+
+# Sujet du devoir (document du cours, pas notre production)
+sujet-projet-boutique*.pdf
+
+# Ce qui se réinstalle : cœur WordPress et extensions tierces
+wordpress/
+wp-admin/
+wp-includes/
+wp-content/plugins/
+wp-content/uploads/
+wp-content/upgrade/
+wp-content/updraft/
+wp-config.php
+
+# Sauvegardes : seule la sauvegarde de démonstration (données fictives, vérifiée) est suivie
+sauvegardes/*
+!sauvegardes/*-demo-*
+
+# Fichiers temporaires
+node_modules/
+newman/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

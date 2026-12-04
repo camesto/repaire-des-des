@@ -1,0 +1,7 @@
+# Fins de ligne Unix pour les scripts et la config Docker (sinon Bash échoue après un clone sous Windows)
+*.sh  text eol=lf
+*.yml text eol=lf
+.env.example text eol=lf
+# Sauvegardes : pas de conversion
+*.sql -text
+*.tar.gz binary
