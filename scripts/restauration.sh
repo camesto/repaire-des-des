@@ -39,6 +39,8 @@ docker compose run --rm -T cli sh -c 'rm -rf wp-content/themes/twentytwentyfive 
 # 5. Extensions nécessaires et traductions
 wp option update active_plugins '[]' --format=json
 wp plugin install woocommerce woocommerce-gateway-stripe --activate
+docker compose run --rm -T cli sh -c 'rm -rf wp-content/plugins/repaire-livraison-offerte && cp -r /extension/repaire-livraison-offerte wp-content/plugins/'
+wp plugin activate repaire-livraison-offerte   # notre extension maison (bonus)
 wp language core install fr_FR --activate
 wp language plugin install woocommerce fr_FR
 wp language theme install twentytwentyfive fr_FR

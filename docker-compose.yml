@@ -52,6 +52,7 @@ services:
       - wp_data:/var/www/html
       - ./sauvegardes:/sauvegardes:ro
       - ./theme:/theme:ro
+      - ./extension:/extension:ro
 
 volumes:
   db_data:
