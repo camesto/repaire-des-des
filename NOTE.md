@@ -75,6 +75,6 @@ Nos tests : des commandes par Postman et dans le navigateur, par virement et par
 
 1. **Délai.** Le 4 décembre 2026, en une séance, nous avons publié 14 produits dans 3 catégories, un produit variable à 4 variations, la TVA, 3 modes de livraison, un code promo et les pages légales. Notre ancien back Strapi n'avait que 3 types de contenu et aucune de ces règles.
 2. **Coût et dépendances.** La boutique tourne avec 2 extensions gratuites de wordpress.org : WooCommerce et WooCommerce Stripe Gateway. Le paiement par carte n'est pas à coder. Seuls les frais par transaction de Stripe s'appliqueraient en production. L'ancien projet déclarait 14 paquets npm côté back et 7 côté front, à maintenir nous-mêmes.
-3. **Maintenance et reprise.** Le gérant change un prix ou un stock dans l'administration, sans redéployer d'application. La boutique se reconstruit depuis le dépôt : restauration Docker mesurée à 79 s, avec 2 extensions réinstallées automatiquement.
+3. **Maintenance et reprise.** Le gérant change un prix ou un stock dans l'administration, sans redéployer d'application. La boutique se reconstruit depuis le dépôt : restauration Docker mesurée à 79 s, avec 2 extensions de wordpress.org réinstallées automatiquement.
 
 Le sur-mesure resterait pertinent pour un parcours très spécifique, comme le conseiller de jeux, ou pour un très gros volume.

@@ -23,6 +23,7 @@ README.md            ce fichier
 NOTE.md              partie 1 : note de cadrage
 charte/              charte et logo
 theme/               thème exporté (Éditeur > Outils > Exporter)
+extension/           extension maison « livraison offerte » (bonus)
 api/                 collection Postman
 captures/            captures d'écran
 docker-compose.yml   MariaDB + WordPress + WP-CLI
@@ -55,7 +56,7 @@ Ce que fait `scripts/restauration.sh`, dans l'ordre :
 2. `wp db import` : importe `sauvegardes/base-demo-2026-12-04.sql`.
 3. `wp search-replace 'http://le-repaire-des-ds.local' 'http://localhost:8080' --all-tables` : change l'adresse. On ne modifie jamais l'URL dans le fichier SQL, car les données sérialisées casseraient.
 4. Décompresse les médias dans `wp-content/uploads` et copie `theme/` dans `wp-content/themes/twentytwentyfive`.
-5. Installe et active WooCommerce et WooCommerce Stripe Gateway, puis les traductions françaises.
+5. Installe et active WooCommerce et WooCommerce Stripe Gateway, copie et active notre extension `extension/repaire-livraison-offerte`, puis installe les traductions françaises.
 6. Donne au compte `admin` le mot de passe de `.env`. La sauvegarde du dépôt ne contient aucun mot de passe.
 7. Vide les caches.
 
@@ -165,7 +166,7 @@ Dans cPanel, on crée une base MySQL et son utilisateur (*Bases de données MySQ
 | --- | --- | --- |
 | Aucun secret dans Git : `.env` ignoré, mot de passe admin fixé à la restauration, sauvegarde de démo nettoyée et contrôlée. | Fuite de mots de passe ou de clés par le dépôt public. | **Appliquée** |
 | API des commandes protégée (401 sans clé). Clés d'API en lecture seule, une par usage, si on en crée un jour. | Lecture des données personnelles des clients. | **Appliquée** (vérifiée) |
-| 10 extensions inutiles désactivées. Seulement 2 réinstallées à la restauration. | Failles dans du code qui ne sert à rien. | **Appliquée** (suppression définitive prévue) |
+| 10 extensions inutiles désactivées. Seulement 2 réinstallées depuis wordpress.org, plus notre extension maison, à la restauration. | Failles dans du code qui ne sert à rien. | **Appliquée** (suppression définitive prévue) |
 | Compte administrateur renommé (pas `admin`), double authentification, utilisateurs masqués dans `/wp-json/wp/v2/users`. Aujourd'hui, cette route affiche bien `admin`. | Attaque par force brute sur un identifiant connu. | **Prévue** |
 | HTTPS, limitation des tentatives de connexion, mises à jour automatiques de sécurité, sauvegarde quotidienne hors du disque. | Interception des données, piratage par une faille connue, perte du serveur. | **Prévue** pour la production |
 
@@ -198,6 +199,16 @@ Toutes les photos viennent d'**Unsplash**, sous la [licence Unsplash](https://un
 | dominos-double-six | Ryan Quintal | <https://unsplash.com/photos/Ecp0vf3f_aw> |
 | dominos-double-six-partie | Tatiana Rodriguez | <https://unsplash.com/photos/JXr51Nc5lBU> |
 | pions-meeples-de-rechange | Jaciel Melnik | <https://unsplash.com/photos/DT9d0RzDfe4> |
+
+## Bonus : extension maison « livraison offerte »
+
+`extension/repaire-livraison-offerte/repaire-livraison-offerte.php` (49 lignes). Au-dessus du panier et de la commande, un bandeau indique « Plus que 22,40 € pour la livraison offerte 🎲 », puis « Bonne nouvelle : ta livraison est offerte ! 🎉 » une fois le seuil atteint ([capture](captures/11-bonus-livraison-offerte.jpg)).
+
+- Le seuil n'est pas écrit en dur : l'extension lit le montant minimum du mode « Livraison gratuite » (50 €). Si le gérant le change, le bandeau suit.
+- Le montant se met à jour sans recharger la page : le script lit le panier de la Store API (`wc/store/cart`) à chaque changement.
+- Le calcul retire les remises, comme WooCommerce. Testé le 4 décembre 2026 sur Local : 1 article à 6,90 € → « Plus que 43,10 € » ; 8 articles (55,20 €) → offerte, et WooCommerce propose bien la livraison gratuite ; avec `TABLEE10` → « Plus que 0,32 € », et WooCommerce ne la propose plus ; panier vide → bandeau caché.
+
+Installation sur Local : copier le dossier dans `wp-content/plugins/`, puis *Extensions > Activer*. Dans Docker, `restauration.sh` le fait.
 
 ## Reste à faire
 
