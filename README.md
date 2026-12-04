@@ -16,18 +16,20 @@ Autres captures : [boutique](captures/02c-boutique.jpg), [fiche sur téléphone]
 
 ## Relancer la boutique
 
-Il faut Git, Docker Desktop lancé, Git Bash sous Windows et le port 8080 libre.
+Il faut Git, Docker Desktop lancé, Git Bash sous Windows et les ports 8080 et 8025 libres.
 
 ```bash
 git clone https://github.com/camesto/repaire-des-des.git
 cd repaire-des-des
-cp .env.example .env      # puis remplir les 3 mots de passe
+cp .env.example .env      # puis remplir les 3 mots de passe (et les clés Stripe de test si on veut la carte)
 bash scripts/restauration.sh
 ```
 
 À la fin, la boutique est sur http://localhost:8080 et l'admin sur `/wp-admin` (compte `admin`, mot de passe `WP_ADMIN_PASSWORD` du `.env`). Chez nous, ça prend 1 à 2 minutes, plus au premier lancement le temps de télécharger les images Docker.
 
-Le script importe `sauvegardes/base-demo-2026-12-04.sql`, change l'adresse avec `wp search-replace` (pas à la main, sinon les données sérialisées cassent), remet les médias et le thème, puis installe WooCommerce, Stripe et notre extension. `docker compose down -v` efface tout pour recommencer. Dans Docker les e-mails ne partent pas : on les teste sur Local avec Mailpit.
+Le script importe `sauvegardes/base-demo-2026-12-04.sql`, change l'adresse avec `wp search-replace` (pas à la main, sinon les données sérialisées cassent), remet les médias et le thème, puis installe WooCommerce, Stripe et notre extension. `docker compose down -v` efface tout pour recommencer. Les e-mails de la boutique arrivent dans Mailpit, sur http://localhost:8025.
+
+Pour payer par carte, il faut mettre ses clés Stripe de test (`pk_test_…` et `sk_test_…`) dans `.env` : le script active alors la carte. Elles restent dans `.env`, jamais dans Git. Sans clés, seul le virement est proposé. On l'a testé depuis un clone propre : commande payée avec `4242 4242 4242 4242`, passée « En cours », e-mails reçus dans Mailpit.
 
 ## La boutique
 
