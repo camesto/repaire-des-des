@@ -159,3 +159,49 @@ Dans cPanel, on crée une base MySQL et son utilisateur (*Bases de données MySQ
 
 **Quand choisir quoi** : cPanel pour un petit commerçant qui veut un hébergement simple et peu cher, sans administrer de serveur. Docker pour développer, tester une restauration ou déployer sur un serveur qu'on gère : la même commande rebâtit le même environnement partout.
 
+## Sécurité
+
+| Mesure | Risque couvert | État |
+| --- | --- | --- |
+| Aucun secret dans Git : `.env` ignoré, mot de passe admin fixé à la restauration, sauvegarde de démo nettoyée et contrôlée. | Fuite de mots de passe ou de clés par le dépôt public. | **Appliquée** |
+| API des commandes protégée (401 sans clé). Clés d'API en lecture seule, une par usage, si on en crée un jour. | Lecture des données personnelles des clients. | **Appliquée** (vérifiée) |
+| 10 extensions inutiles désactivées. Seulement 2 réinstallées à la restauration. | Failles dans du code qui ne sert à rien. | **Appliquée** (suppression définitive prévue) |
+| Compte administrateur renommé (pas `admin`), double authentification, utilisateurs masqués dans `/wp-json/wp/v2/users`. Aujourd'hui, cette route affiche bien `admin`. | Attaque par force brute sur un identifiant connu. | **Prévue** |
+| HTTPS, limitation des tentatives de connexion, mises à jour automatiques de sécurité, sauvegarde quotidienne hors du disque. | Interception des données, piratage par une faille connue, perte du serveur. | **Prévue** pour la production |
+
+## Sources des images
+
+Toutes les photos viennent d'**Unsplash**, sous la [licence Unsplash](https://unsplash.com/license). Nous les avons recadrées en carré 1200 × 1200 px. Aucune image ne vient du site d'une marque. Nous avons écarté les photos où apparaissaient des logos ou des boîtes de jeux du commerce.
+
+| Fichier | Photographe | Lien |
+| --- | --- | --- |
+| echiquier-tour-de-rennes | Phillip Flores | <https://unsplash.com/photos/B8IkOhoh128> |
+| echiquier-tour-de-rennes-pieces (aussi bannière d'accueil) | Randy Fath | <https://unsplash.com/photos/rLH8fiStSAo> |
+| echiquier-tour-de-rennes-cavaliers | Lou Levit | <https://unsplash.com/photos/B4op5oZ4x5Q> |
+| echiquier-tour-de-rennes-ombres | Long Chung | <https://unsplash.com/photos/y31WGSQ-ywU> |
+| backgammon-tric-trac-breton | Jarl Schmidt | <https://unsplash.com/photos/cNsqotbeHAo> |
+| jeu-de-go-pierres-de-l-ille | Elena Popova | <https://unsplash.com/photos/xdXxY5C9PUo> |
+| jeu-du-moulin-remparts | Bernd Dittrich | <https://unsplash.com/photos/_AphhRk0RMY> |
+| jeu-du-moulin-remparts-partie | Bernd Dittrich | <https://unsplash.com/photos/HMBugh3HZ0M> |
+| mahjong-jardin-de-jade | Sunira Moses | <https://unsplash.com/photos/evGd5T76g80> |
+| mahjong-jardin-de-jade-tuiles | Jericka Cruz | <https://unsplash.com/photos/t6AUazr8Vzc> |
+| cartes-le-valet-vert | Tom M | <https://unsplash.com/photos/UWh8vs4ZMMM> |
+| tarot-illustre-78-cartes | Viva Luna Studios | <https://unsplash.com/photos/y3qrbAgm7q8> |
+| tarot-illustre-78-cartes-tirage | Camila Vélez | <https://unsplash.com/photos/Ht8bCQ1CjDA> |
+| mallette-poker-300-jetons | Amanda Jones | <https://unsplash.com/photos/K2PAVcngNvY> |
+| mallette-poker-300-jetons-table | Michał Parzuchowski | <https://unsplash.com/photos/U8n_O7rEq7o> |
+| mallette-poker-300-jetons-partie | David Trinks | <https://unsplash.com/photos/VKtjnYXhzGA> |
+| coffret-soiree-cartes-et-des | Eyestetix Studio | <https://unsplash.com/photos/UxqoF0LfHB8> |
+| set-7-des-polyedriques | Carlos Felipe Ramírez Mesa | <https://unsplash.com/photos/-kwHrztmKzg> |
+| des-rouges-de-comptoir | Tim Foster | <https://unsplash.com/photos/y6uilkrSyMs> |
+| de-de-poche-noir | Joel Abraham | <https://unsplash.com/photos/8RRYJg26Wr4> |
+| dominos-double-six | Ryan Quintal | <https://unsplash.com/photos/Ecp0vf3f_aw> |
+| dominos-double-six-partie | Tatiana Rodriguez | <https://unsplash.com/photos/JXr51Nc5lBU> |
+| pions-meeples-de-rechange | Jaciel Melnik | <https://unsplash.com/photos/DT9d0RzDfe4> |
+
+## Reste à faire
+
+- [ ] **Carte bancaire en bac à sable (Chadi)** : créer un compte Stripe, rester en *mode test*, puis copier les clés `pk_test_…` et `sk_test_…` dans *WooCommerce > Réglages > Paiements > Stripe*. Les clés restent dans la base du site, jamais dans Git. Payer ensuite une commande avec la carte de test `4242 4242 4242 4242`, une date future et un code quelconque. Ajouter la capture.
+- [ ] **Restauration sur une autre machine (binôme)** : depuis un clone propre, suivre « Relancer la boutique depuis un clone », puis ajouter sa capture `captures/09-restauration-binome.jpg` et son résultat ci-dessous, avec son compte GitHub.
+
+Résultat de la restauration chez le binôme : *à compléter par le binôme.*
