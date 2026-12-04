@@ -39,7 +39,7 @@ Pour payer par carte, il faut mettre ses clés Stripe de test (`pk_test_…` et 
 - **Légal** : mentions légales, CGV et politique de confidentialité dans le pied de page. La case CGV est obligatoire pour commander.
 - **Design** : couleurs et polices de la charte dans les Styles, logo dans l'en-tête et le pied de page, accueil en blocs. On a retouché les modèles Boutique (boutons vers les rayons) et Fiche produit (encadré livraison, paiement, retours). Les e-mails ont le logo et tutoient le client. Le thème exporté est dans `theme/`.
 
-On a désactivé le « paiement optimisé » de Stripe : il confirme le paiement par un webhook, et Stripe ne peut pas joindre un site qui tourne sur notre PC (`.local` ou `localhost`).
+On a désactivé le « paiement optimisé » de Stripe : il confirme le paiement par un webhook, et Stripe ne peut pas joindre un site qui tourne sur notre PC (`.local` ou `localhost`). Dans la copie Docker, le script ne garde que la carte et le virement : pas de Klarna, d'Amazon Pay ni de boutons de paiement express. Link reste dans le formulaire de carte, car Stripe ne l'affiche pas sans lui.
 
 ## Postman
 
