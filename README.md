@@ -113,3 +113,49 @@ En ligne de commande : `npx newman run api/boutique.postman_collection.json` (aj
 - Postman et Newman gardent les cookies de session. Nous avons refait `add-item` puis `checkout` avec curl, sans cookie et avec le seul `Cart-Token` : 201 puis 200 (commande 139 sur Docker).
 - La Store API **n'exige pas la case CGV** : la case est contrôlée par le bloc Commande dans le navigateur, pas par l'API. En production, il faudrait l'imposer côté serveur.
 
+## Sauvegarde
+
+`scripts/sauvegarde.sh` fait les deux commandes du sujet :
+
+```bash
+wp db export base-AAAA-MM-JJ.sql                              # produits, commandes, réglages, pages
+tar -czf medias-AAAA-MM-JJ.tar.gz -C wp-content uploads       # images, logo, polices (sans les journaux)
+```
+
+**Sur Local** (testé le 4 décembre 2026 depuis Git Bash, avec le WP-CLI de Local dans le `PATH`) : clic droit sur le site > *Open site shell*, puis depuis le dossier `app/public` :
+
+```bash
+bash /chemin/vers/repaire-des-des/scripts/sauvegarde.sh
+```
+
+Les fichiers vont dans `app/sauvegardes/`, **à côté** du dossier public. Dans `app/public/`, ils seraient téléchargeables par n'importe qui. Résultat mesuré : base 867 Ko, médias 14 Mo.
+
+**Chaque nuit sur un serveur** (cron de l'utilisateur du site, à 2 h 30) :
+
+```cron
+30 2 * * * cd /var/www/repaire/public && GARDER_JOURS=14 bash /opt/repaire/scripts/sauvegarde.sh /mnt/sauvegardes/repaire >> /var/log/sauvegarde-repaire.log 2>&1
+```
+
+`/mnt/sauvegardes` est **un autre disque** que celui du site. Si le disque du site meurt, les sauvegardes restent. `GARDER_JOURS=14` supprime les sauvegardes de plus de 14 jours. Pour résister aussi à la perte du serveur, on ajoute une copie hors site, par exemple avec `rclone copy /mnt/sauvegardes/repaire distant:repaire` (stockage objet ou NAS).
+
+**La sauvegarde de démonstration** (`sauvegardes/*-demo-2026-12-04.*`) vient du site Local. La base a été nettoyée dans une **copie** de la base, jamais sur le site :
+
+- mot de passe de l'admin remplacé par une valeur inutilisable ;
+- sessions, jetons Jetpack et WooPayments, historique UpdraftPlus et transients supprimés ;
+- chemin local du PC retiré.
+
+Contrôles faits avant l'ajout à Git : aucun hash de mot de passe, aucune clé `ck_`/`cs_`/`sk_`/`pk_`, aucun jeton. Les commandes qu'elle contient sont des commandes de test avec des clients fictifs.
+
+### Extension de sauvegarde (UpdraftPlus)
+
+UpdraftPlus est installé sur le site Local. Une sauvegarde complète a été lancée le 4 décembre 2026. Durée : 6 min 52 s, pour 5 archives (base 156 Ko, extensions 81 Mo, thèmes 13 Mo, médias 14 Mo, autres 3 Mo) dans `wp-content/updraft/`.
+
+- **En plus de notre script** : planification depuis l'administration, envoi vers un stockage distant (Google Drive, S3, FTP…), restauration en un clic, sauvegarde des extensions et des thèmes.
+- **En moins** : elle a besoin d'un WordPress qui démarre. Si la base ou PHP est cassé, on ne peut plus ouvrir l'écran de restauration. Par défaut, elle range aussi les archives dans `wp-content`, donc sur le même disque que le site. Notre script et Docker ne dépendent que de la ligne de commande.
+
+### Restaurer chez un hébergeur mutualisé (cPanel)
+
+Dans cPanel, on crée une base MySQL et son utilisateur (*Bases de données MySQL*). On importe `base-….sql` avec **phpMyAdmin**. On envoie WordPress, `theme/` et le contenu de `medias-….tar.gz` dans `public_html/wp-content/` avec le **gestionnaire de fichiers** (qui sait décompresser une archive) ou en **SFTP**. On renseigne le nom de la base, l'utilisateur, le mot de passe et `DB_HOST` dans **`wp-config.php`**. On change l'URL avec `wp search-replace` si l'hébergeur fournit un terminal SSH ; sinon avec une extension comme Better Search Replace, jamais en modifiant le SQL à la main. On active enfin le **certificat HTTPS** gratuit (AutoSSL / Let's Encrypt), puis on passe l'adresse en `https://`.
+
+**Quand choisir quoi** : cPanel pour un petit commerçant qui veut un hébergement simple et peu cher, sans administrer de serveur. Docker pour développer, tester une restauration ou déployer sur un serveur qu'on gère : la même commande rebâtit le même environnement partout.
+
