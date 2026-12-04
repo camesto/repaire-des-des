@@ -1,80 +1,66 @@
 # Note de cadrage · Le Repaire des Dés
 
-Boutique fictive de jeux de société à Rennes. Site Local : WordPress 7.1.5, WooCommerce 11.3.1, thème Twenty Twenty-Five.
+Boutique fictive de jeux de société à Rennes, sur WordPress 7.1.5 et WooCommerce 11.3.1.
 
 ## 1. Ce que le CMS fait à notre place
 
-Notre projet précédent ([camesto/boutique-front](https://github.com/camesto/boutique-front)) reliait un front React à un back Strapi. Nous y avons tout construit à la main.
+Notre projet précédent ([camesto/boutique-front](https://github.com/camesto/boutique-front)) reliait un front React à un back Strapi, et on avait tout codé à la main.
 
-| Besoin | Strapi + React (vérifié dans l'ancien dépôt) | WordPress + WooCommerce (vérifié sur notre site) |
+| Besoin | Avant (Strapi + React) | Maintenant (WooCommerce) |
 | --- | --- | --- |
-| Catalogue | 3 types de contenu seulement : `produit`, `categorie`, `commande`. Pas de variation ni d'attribut. | Produits simples et variables, attributs globaux (`Couleur`, `Matière`), galeries, UGS, promotions datées. |
-| Panier | Gardé dans le navigateur (`localStorage`, `frontend/src/App.jsx` l. 10-14). Le prix est converti en centimes à la main (l. 9). | Panier côté serveur, exposé par la Store API avec un `Cart-Token`. Prix déjà en centimes (`currency_minor_unit`). |
-| Commande | Le total est calculé par le navigateur puis envoyé (`App.jsx` l. 136-152). Le contrôleur est celui généré par défaut (`createCoreController`). Le stock ne baisse jamais. | Total recalculé par le serveur, stock décrémenté, e-mails envoyés. |
-| Statuts | 2 valeurs : `en-attente`, `validee` (`commande/schema.json`). | 8 statuts gérés, avec historique des notes. |
-| TVA, livraison, promo, paiement | Absents. | Réglages : TVA 20 %, zone France, code promo, virement, carte via Stripe. |
-| Comptes, médias, pages | Authentification codée dans `Auth.jsx`. | Fournis par WordPress. |
+| Catalogue | 3 types de contenu, pas de variations. | Produits variables, attributs, galeries, promos datées. |
+| Panier | Dans le `localStorage` du navigateur (`App.jsx` l. 10-14). | Côté serveur, avec un `Cart-Token`. |
+| Commande | Total calculé par le navigateur (`App.jsx` l. 136-152), stock jamais baissé. | Total recalculé par le serveur, stock et e-mails gérés. |
+| Statuts | 2 : `en-attente` et `validee` (`commande/schema.json`). | 8 statuts, avec un historique. |
+| TVA, livraison, promo, paiement | Rien. | De simples réglages. |
 
-**Deux limites du CMS.**
+Deux limites quand même. L'installation de WooCommerce a activé 10 extensions dont on n'avait pas besoin (Jetpack, Klaviyo, Pinterest…), qu'il a fallu désactiver. Et un besoin propre à la boutique, comme un conseiller « nombre de joueurs, âge, durée », demanderait une extension ou du code.
 
-1. **Dépendances.** L'onboarding de WooCommerce avait activé 10 extensions inutiles (Jetpack, Klaviyo, Pinterest…). Chaque extension ajoute des mises à jour à suivre et des risques. Nous les avons désactivées.
-2. **Besoins spécifiques.** Un conseiller « nombre de joueurs, âge, durée » demanderait une extension ou du code PHP. WooCommerce ne le propose pas.
-
-## 2. Le modèle de données d'un commerce
+## 2. Le modèle de données
 
 ```mermaid
 flowchart LR
-    Cat[Catégorie] -->|classe| Prod[Produit]
-    Attr[Attribut] -->|options de| Prod
-    Prod -->|se décline en| Var[Variation]
-    Client[Client] -->|remplit| Panier[Panier]
-    Panier -->|contient| Prod
-    Panier -->|contient| Var
-    Promo[Code promo] -->|s'applique à| Panier
-    Panier -->|devient| Cmd[Commande]
-    Client -->|passe| Cmd
-    Cmd -->|contient| Ligne[Ligne de commande]
-    Ligne -->|vise| Prod
-    Ligne -->|ou vise| Var
-    Taxe[Taxe] -->|calculée sur| Ligne
-    Liv[Mode de livraison] -->|ligne de livraison| Cmd
-    Pay[Paiement] -->|moyen et transaction| Cmd
-    Promo -->|ligne de remise| Cmd
+    Cat[Catégorie] --> Prod[Produit]
+    Attr[Attribut] --> Prod
+    Prod --> Var[Variation]
+    Client --> Panier
+    Panier --> Prod
+    Promo[Code promo] --> Panier
+    Panier --> Cmd[Commande]
+    Cmd --> Ligne[Lignes : produit, livraison, taxe, remise]
+    Pay[Paiement] --> Cmd
 ```
 
-| Objet | Où il est stocké (préfixe `wp_`) |
+| Objet | Tables |
 | --- | --- |
-| Produit, variation | `wp_posts` (`product`, `product_variation`) + `wp_postmeta` (prix, stock, UGS) + `wp_wc_product_meta_lookup`. Exemple : variations 110 à 113 du set de dés. |
-| Catégorie | `wp_terms`, `wp_term_taxonomy` (`product_cat`), `wp_term_relationships`. |
-| Attribut | `wp_woocommerce_attribute_taxonomies` ; valeurs dans les taxonomies `pa_couleur` et `pa_matiere`. |
-| Client | Compte : `wp_users`, `wp_usermeta`. Invité : adresses copiées dans `wp_wc_order_addresses`. |
-| Panier | `wp_woocommerce_sessions`, une ligne par session ou `Cart-Token`. |
-| Commande | **HPOS vérifié** (`woocommerce_custom_orders_table_enabled = yes`) : `wp_wc_orders`, `wp_wc_order_addresses`, `wp_wc_orders_meta`. |
-| Ligne de commande | `wp_woocommerce_order_items` + `wp_woocommerce_order_itemmeta`. La commande 130 contient 3 lignes : `line_item`, `shipping`, `tax`. |
-| Taxe | `wp_woocommerce_tax_rates` (FR, 20 %) et `wp_woocommerce_tax_rate_locations`. |
-| Mode de livraison | `wp_woocommerce_shipping_zones`, `…_zone_locations`, `…_zone_methods` ; réglages dans `wp_options`. |
-| Paiement | Réglages dans `wp_options` (`woocommerce_bacs_settings`…). Moyen choisi dans `wp_wc_orders.payment_method`. |
-| Code promo | `wp_posts` (`shop_coupon`) + `wp_postmeta` (montant, minimum, date). |
+| Produit, variation, code promo | `wp_posts` et `wp_postmeta` (prix, stock, UGS) |
+| Catégorie, attribut | `wp_terms`, `wp_term_taxonomy`, `wp_woocommerce_attribute_taxonomies` |
+| Client | `wp_users` pour un compte, sinon l'adresse est copiée dans la commande |
+| Panier | `wp_woocommerce_sessions` |
+| Commande | `wp_wc_orders`, `wp_wc_order_addresses` (HPOS, vérifié sur notre site) |
+| Lignes de commande | `wp_woocommerce_order_items` et `wp_woocommerce_order_itemmeta` |
+| Taxe, livraison, paiement | `wp_woocommerce_tax_rates`, `wp_woocommerce_shipping_zones`, réglages dans `wp_options` |
 
 ## 3. Le cycle de vie d'une commande
 
-Nos tests : des commandes par Postman et dans le navigateur, par virement et par carte de test Stripe, puis des changements de statut faits comme le marchand.
+On a passé des commandes par Postman et dans le navigateur, par virement et par carte de test, puis changé les statuts depuis l'admin.
 
-| Statut | Qui le déclenche | Effet attendu sur le stock | Observé chez nous |
+| Statut | Déclenché par | Stock | Ce qu'on a vu |
 | --- | --- | --- | --- |
-| Brouillon (`checkout-draft`) | WooCommerce, quand le client ouvre la page Commande (bloc). | Aucun. | Pas de brouillon restant en base. |
-| En attente de paiement | Client, avant la réponse du prestataire. | Réservé 60 min (`hold_stock_minutes`). | Commandes 141 et 142 : note « Maintien du stock de 60 minutes ». Elles sont restées à ce statut car la confirmation de Stripe passait par un webhook, injoignable sur un site `.local`. |
-| En attente (`on-hold`) | Client qui choisit le virement. | Décrémenté. | Cartes 40 → 38 après 2 commandes ; échiquier 6 → 5 → 4. |
-| En cours (`processing`) | Prestataire (paiement accepté) ou marchand (virement reçu). | Décrémenté s'il ne l'était pas. | Commandes 130 et 132 : stock inchangé. Commande 143 payée par carte : passée seule en cours, mallette de poker 3 → 2. |
-| Terminée | Marchand, à l'expédition. | Aucun. | Commande 132 : inchangé, e-mail « Ta commande est partie ». |
-| Échouée | Prestataire (paiement refusé). | Remis en stock. | Commande 144, carte refusée `4000 0000 0000 0002` : « En attente de paiement » → « Échouée », e-mail « Commande échouée ». Stock seulement réservé, jamais baissé. |
-| Annulée | Marchand, ou WooCommerce si une commande reste impayée. | Remis en stock. | Commande 131 : échiquier 4 → 5. |
-| Remboursée | Marchand, remboursement total. | Remis en stock si la case est cochée. | Commande 130 : cartes 38 → 39. |
+| En attente de paiement | Le client, avant la réponse de Stripe | Réservé 60 min | Commandes 141 et 142, bloquées là tant que le webhook Stripe ne passait pas. |
+| En attente | Le client qui paie par virement | Baisse | Échiquier 6 → 5 → 4. |
+| En cours | Stripe (paiement accepté) ou le marchand (virement reçu) | Baisse s'il ne l'a pas déjà fait | Commande 143 par carte : poker 3 → 2. |
+| Terminée | Le marchand, à l'expédition | Rien | Commande 132 : e-mail « Ta commande est partie ». |
+| Échouée | Stripe (carte refusée) | Jamais baissé | Commande 144 avec la carte `4000 0000 0000 0002`. |
+| Annulée | Le marchand, ou WooCommerce si impayée | Remis | Commande 131 : échiquier 4 → 5. |
+| Remboursée | Le marchand | Remis si on coche la case | Commande 130 : cartes 38 → 39. |
 
-## 4. Notre arbitrage : WooCommerce
+Il existe aussi un brouillon, créé quand le client ouvre la page Commande ; on n'en a pas gardé en base.
 
-1. **Délai.** Le 4 décembre 2026, en une séance, nous avons publié 14 produits dans 3 catégories, un produit variable à 4 variations, la TVA, 3 modes de livraison, un code promo et les pages légales. Notre ancien back Strapi n'avait que 3 types de contenu et aucune de ces règles.
-2. **Coût et dépendances.** La boutique tourne avec 2 extensions gratuites de wordpress.org : WooCommerce et WooCommerce Stripe Gateway. Le paiement par carte n'est pas à coder. Seuls les frais par transaction de Stripe s'appliqueraient en production. L'ancien projet déclarait 14 paquets npm côté back et 7 côté front, à maintenir nous-mêmes.
-3. **Maintenance et reprise.** Le gérant change un prix ou un stock dans l'administration, sans redéployer d'application. La boutique se reconstruit depuis le dépôt : restauration Docker mesurée à 79 s, avec 2 extensions de wordpress.org réinstallées automatiquement.
+## 4. Notre choix : WooCommerce
 
-Le sur-mesure resterait pertinent pour un parcours très spécifique, comme le conseiller de jeux, ou pour un très gros volume.
+1. **Délai** : en une journée de travail, on a mis en place 14 produits, un produit variable, la TVA, 3 livraisons, un code promo et les pages légales. Notre ancien back n'avait aucune de ces règles.
+2. **Coût** : deux extensions gratuites suffisent, WooCommerce et Stripe. Le paiement par carte n'est pas à coder ; seuls les frais Stripe par transaction s'appliqueraient. L'ancien projet avait 21 paquets npm à maintenir.
+3. **Maintenance** : le gérant change un prix ou un stock depuis l'admin, sans redéployer. Et la boutique se reconstruit depuis le dépôt en 1 à 2 minutes avec Docker.
+
+Du sur-mesure aurait du sens pour un parcours très particulier, comme le conseiller de jeux, ou pour un très gros volume de ventes.
