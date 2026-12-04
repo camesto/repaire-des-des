@@ -43,12 +43,14 @@ docker compose run --rm -T cli sh -c 'rm -rf wp-content/plugins/repaire-livraiso
 wp plugin activate repaire-livraison-offerte   # notre extension maison (bonus)
 # Paiement par carte (facultatif) : clés Stripe de test lues dans .env, jamais écrites dans le dépôt.
 # « Paiement optimisé » désactivé : il attend un webhook que Stripe ne peut pas envoyer à localhost.
+# Seule la carte est proposée : pas de Link, Klarna ni boutons de paiement express (liste du compte Stripe ignorée).
 if [ -n "${STRIPE_TEST_PK:-}" ] && [ -n "${STRIPE_TEST_SK:-}" ]; then
   docker compose run --rm -T -e STRIPE_TEST_PK -e STRIPE_TEST_SK cli $WPCLI eval '
     $s = array_merge( (array) get_option( "woocommerce_stripe_settings", array() ), array(
       "enabled" => "yes", "testmode" => "yes", "capture" => "yes",
       "test_publishable_key" => getenv( "STRIPE_TEST_PK" ), "test_secret_key" => getenv( "STRIPE_TEST_SK" ),
-      "upe_checkout_experience_enabled" => "yes", "optimized_checkout_element" => "no" ) );
+      "upe_checkout_experience_enabled" => "yes", "optimized_checkout_element" => "no",
+      "pmc_enabled" => "no", "upe_checkout_experience_accepted_payments" => array( "card" ), "express_checkout" => "no" ) );
     update_option( "woocommerce_stripe_settings", $s );
     echo "Carte bancaire Stripe activée (mode test).", PHP_EOL;'
 else
