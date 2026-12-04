@@ -90,3 +90,26 @@ Les e-mails ne partent pas dans Docker : il n'y a pas de Mailpit dans cette pile
 - **390 px** : accueil et fiche produit vérifiés en émulation mobile (Chrome), sans défilement horizontal.
 - **Export** : fait le 4 décembre 2026 avec la fonction du cœur utilisée par *Éditeur > Outils > Exporter*. Nous avons ensuite copié les fichiers des polices dans `theme/assets/fonts/` et remplacé leurs adresses locales par `file:./assets/fonts/…`, pour que le thème fonctionne sur une autre adresse.
 
+## API et Postman
+
+Import : Postman > *Import* > `api/boutique.postman_collection.json`, puis *Run collection*. Variables : `baseUrl` (par défaut `http://le-repaire-des-ds.local`, ou `http://localhost:8080` pour Docker) et `productId` (89 : jeu de 54 cartes, en stock). `cartToken` et `orderId` sont remplis par les tests. Les requêtes se lancent dans l'ordre.
+
+En ligne de commande : `npx newman run api/boutique.postman_collection.json` (ajoute `--env-var baseUrl=http://localhost:8080` pour Docker). Résultat le 4 décembre 2026 : 11 tests sur 11 réussis sur Local et sur Docker.
+
+| Requête | Statut observé | En-têtes envoyés et reçus |
+| --- | --- | --- |
+| `GET /wp-json/wc/store/v1/products` | 200 | On envoie seulement `Accept: application/json` ; on reçoit `X-WP-Total: 14` et `X-WP-TotalPages`, et les prix arrivent en centimes (`"price": "690"`, `currency_minor_unit: 2`). |
+| `GET /wp-json/wc/store/v1/cart` | 200 | Aucun en-tête particulier envoyé ; la réponse crée le panier et renvoie `Cart-Token` (un jeton JWT, mémorisé dans `cartToken`) avec `Nonce` et `Cart-Hash`. |
+| `POST /wp-json/wc/store/v1/cart/add-item` | 201 | On envoie `Cart-Token` et `Content-Type: application/json` ; la réponse renvoie le même `Cart-Token` et un `Cart-Hash` mis à jour. |
+| `POST /wp-json/wc/store/v1/checkout` | 200 | On envoie `Cart-Token` et les adresses fictives ; on reçoit `order_id` et `status: on-hold`. La commande apparaît dans *WooCommerce > Commandes* (et dans la table `wp_wc_orders`). |
+| `GET /wp-json/wc/v3/orders` sans clé | 401 | Aucun en-tête `Authorization` envoyé ; on reçoit `woocommerce_rest_cannot_view` et aucune donnée. |
+
+**Pourquoi le 401 est une bonne nouvelle.** L'API v3 donne les commandes complètes : noms, adresses, e-mails, téléphones, montants. Sans clé d'API (`ck_…` / `cs_…`) ni compte autorisé, WooCommerce refuse. Personne ne peut aspirer les données clients avec une simple requête.
+
+**Écarts avec le sujet, observés le 4 décembre 2026 sur Local et sur Docker :**
+
+- Le sujet dit que le jeton est « renvoyé dans l'en-tête de la requête ». En pratique, on **envoie** `Cart-Token` dans la requête et le serveur le **renvoie** dans les en-têtes de la réponse. Nos tests vérifient les deux.
+- `checkout` répond **200** (pas 201) et la commande est en `on-hold`, car le moyen choisi est le virement.
+- Postman et Newman gardent les cookies de session. Nous avons refait `add-item` puis `checkout` avec curl, sans cookie et avec le seul `Cart-Token` : 201 puis 200 (commande 139 sur Docker).
+- La Store API **n'exige pas la case CGV** : la case est contrôlée par le bloc Commande dans le navigateur, pas par l'API. En production, il faudrait l'imposer côté serveur.
+
