@@ -67,7 +67,7 @@ Nos tests : des commandes par Postman et dans le navigateur, par virement et par
 | En attente (`on-hold`) | Client qui choisit le virement. | Décrémenté. | Cartes 40 → 38 après 2 commandes ; échiquier 6 → 5 → 4. |
 | En cours (`processing`) | Prestataire (paiement accepté) ou marchand (virement reçu). | Décrémenté s'il ne l'était pas. | Commandes 130 et 132 : stock inchangé. Commande 143 payée par carte : passée seule en cours, mallette de poker 3 → 2. |
 | Terminée | Marchand, à l'expédition. | Aucun. | Commande 132 : inchangé, e-mail « Ta commande est partie ». |
-| Échouée | Prestataire (paiement refusé). | Remis en stock. | Non observé (carte refusée non testée). |
+| Échouée | Prestataire (paiement refusé). | Remis en stock. | Commande 144, carte refusée `4000 0000 0000 0002` : « En attente de paiement » → « Échouée », e-mail « Commande échouée ». Stock seulement réservé, jamais baissé. |
 | Annulée | Marchand, ou WooCommerce si une commande reste impayée. | Remis en stock. | Commande 131 : échiquier 4 → 5. |
 | Remboursée | Marchand, remboursement total. | Remis en stock si la case est cochée. | Commande 130 : cartes 38 → 39. |
 
