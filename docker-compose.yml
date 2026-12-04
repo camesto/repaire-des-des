@@ -1,4 +1,4 @@
-# Reconstruction de la boutique hors de Local : base, site et outil en ligne de commande.
+# Reconstruction de la boutique hors de Local : base, site, boîte e-mail (Mailpit) et outil en ligne de commande.
 # Les mots de passe viennent du fichier .env (copie de .env.example, jamais commité).
 services:
   db:

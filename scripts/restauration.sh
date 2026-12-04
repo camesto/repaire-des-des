@@ -4,7 +4,7 @@
 # Usage, à la racine du dépôt, après « cp .env.example .env » et avoir rempli .env :
 #   bash scripts/restauration.sh [base.sql] [medias.tar.gz]
 # Sans argument : la sauvegarde de démonstration la plus récente de sauvegardes/.
-# Résultat : la boutique s'ouvre sur http://localhost:8080
+# Résultat : la boutique s'ouvre sur http://localhost:8080 et ses e-mails sur http://localhost:8025
 set -euo pipefail
 export MSYS_NO_PATHCONV=1   # Git Bash sous Windows : ne pas convertir /sauvegardes en C:/...
 

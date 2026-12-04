@@ -39,11 +39,11 @@ Pour payer par carte, il faut mettre ses clés Stripe de test (`pk_test_…` et 
 - **Légal** : mentions légales, CGV et politique de confidentialité dans le pied de page. La case CGV est obligatoire pour commander.
 - **Design** : couleurs et polices de la charte dans les Styles, logo dans l'en-tête et le pied de page, accueil en blocs. On a retouché les modèles Boutique (boutons vers les rayons) et Fiche produit (encadré livraison, paiement, retours). Les e-mails ont le logo et tutoient le client. Le thème exporté est dans `theme/`.
 
-On a désactivé le « paiement optimisé » de Stripe : il confirme le paiement par un webhook, et Stripe ne peut pas joindre un site en `.local`.
+On a désactivé le « paiement optimisé » de Stripe : il confirme le paiement par un webhook, et Stripe ne peut pas joindre un site qui tourne sur notre PC (`.local` ou `localhost`).
 
 ## Postman
 
-Importer `api/boutique.postman_collection.json` et lancer la collection. Par défaut elle vise le site Local ; pour Docker, mettre `baseUrl` à `http://localhost:8080`. Résultat : 11 tests sur 11, sur Local et sur Docker. Les routes ci-dessous sont sous `/wp-json`.
+Importer `api/boutique.postman_collection.json` et lancer la collection. Par défaut elle vise le site Local ; pour la copie Docker, mettre `baseUrl` à `http://localhost:8080`. Résultat : 11 tests sur 11, sur Local et sur Docker. Les routes ci-dessous sont sous `/wp-json`.
 
 | Requête | Statut | En-têtes |
 | --- | --- | --- |
@@ -75,7 +75,7 @@ Ajouter une copie hors du serveur, avec `rclone` par exemple, protège aussi de 
 
 | Mesure | État |
 | --- | --- |
-| Pas de secret dans Git : `.env` ignoré, sauvegarde nettoyée, clés Stripe seulement dans l'admin. | Faite |
+| Pas de secret dans Git : `.env` ignoré, sauvegarde nettoyée, clés Stripe seulement dans l'admin ou dans `.env`. | Faite |
 | API des commandes fermée sans clé (401). | Faite |
 | 10 extensions inutiles désactivées. | Faite |
 | Renommer le compte `admin`, qu'on voit dans `/wp-json/wp/v2/users`, et ajouter la double authentification. | À faire en production |
