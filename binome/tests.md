@@ -48,7 +48,7 @@ Problème rencontré : aucun
 
 \- Passage à « Terminée » : e-mail reçu = Tes jeux sont en route !
 
-\- Remarque : Pour chaque hangement de statut, un email est envoyé
+\- Remarque : Pour chaque changement de statut, un email est envoyé
 
 
 
@@ -71,4 +71,14 @@ Problème rencontré : aucun
 \- Bandeau au-dessus de 50 € : Plus que 5,00 € pour la livraison offerte
 
 \- Livraison gratuite proposée au-dessus de 50 € : non
+
+
+
+\## 8. API avec Postman
+
+\-Tests réussis : 11 sur 11
+
+\- Statut de la requête « commandes sans clé » : 401 (normalement 401 : c'est voulu)
+
+\- Problème : aucun
 
