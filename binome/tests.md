@@ -26,5 +26,17 @@ Problème rencontré : aucun
 
 \- Une chose que j'ai trouvée bien : Choix de la couleur et la matière
 
-\- Une chose à améliorer : Ajout de la langue Anglaise 
+\- Une chose à améliorer : Ajout de la langue Anglaise
+
+
+
+\# 4. Commande par virement
+
+\- Numéro de commande : 139
+
+\- Statut affiché : Commande reçue
+
+\- E-mails reçus dans Mailpit : \[Le Repaire des Dés] : Vous avez une nouvelle commande n°139; Ta commande n°139 est bien reçue 
+
+\- Si je ne coche pas les CGV, que se passe-t-il ? Impossible de valider la commande
 
