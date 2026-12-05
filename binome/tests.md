@@ -58,3 +58,17 @@ Problème rencontré : aucun
 
 \- Numéro de la commande annulée : 140
 
+
+
+\## 7. Code promo et livraison offerte
+
+\- Total du panier avant le code : 42,00
+
+\- Réduction avec TABLEE10 : 38,49
+
+\- Bandeau sous 50 € : Plus que 18,42 € pour la livraison offerte
+
+\- Bandeau au-dessus de 50 € : Plus que 5,00 € pour la livraison offerte
+
+\- Livraison gratuite proposée au-dessus de 50 € : non
+
