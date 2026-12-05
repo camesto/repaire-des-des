@@ -50,3 +50,11 @@ Problème rencontré : aucun
 
 \- Remarque : Pour chaque hangement de statut, un email est envoyé
 
+
+
+\## 6. Annulation et stock- Jeu choisi : Échiquier en bois « Tour de Rennes »  
+
+\- Stock avant : 4 / après la commande : 3 / après l'annulation : 4
+
+\- Numéro de la commande annulée : 140
+
