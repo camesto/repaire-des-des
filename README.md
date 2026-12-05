@@ -89,9 +89,3 @@ Ajouter une copie hors du serveur, avec `rclone` par exemple, protège aussi de 
 
 Photos Unsplash ([licence](https://unsplash.com/license)), recadrées en carré : Phillip Flores, Randy Fath, Lou Levit, Long Chung, Jarl Schmidt, Elena Popova, Bernd Dittrich, Sunira Moses, Jericka Cruz, Tom M, Viva Luna Studios, Camila Vélez, Amanda Jones, Michał Parzuchowski, David Trinks, Eyestetix Studio, Carlos Felipe Ramírez Mesa, Tim Foster, Joel Abraham, Ryan Quintal, Tatiana Rodriguez et Jaciel Melnik. On a évité les photos avec des marques ou des boîtes de jeux du commerce.
 
-## Reste à faire
-
-- [x] Paiement par carte de test (Chadi) : commande 143 payée avec `4242 4242 4242 4242`, e-mails reçus dans Mailpit.
-- [ ] Restauration sur une autre machine (binôme) : suivre « Relancer la boutique », ajouter `captures/09-restauration-binome.jpg` et le résultat ci-dessous.
-
-Résultat chez le binôme : *à compléter.*
