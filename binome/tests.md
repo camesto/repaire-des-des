@@ -36,7 +36,17 @@ Problème rencontré : aucun
 
 \- Statut affiché : Commande reçue
 
-\- E-mails reçus dans Mailpit : \[Le Repaire des Dés] : Vous avez une nouvelle commande n°139; Ta commande n°139 est bien reçue 
+\- E-mails reçus dans Mailpit : \[Le Repaire des Dés] : Vous avez une nouvelle commande n°139; Ta commande n°139 est bien reçue
 
 \- Si je ne coche pas les CGV, que se passe-t-il ? Impossible de valider la commande
+
+
+
+\## 5. Traitement dans l'admin
+
+\- Passage à « En cours » : e-mail reçu = On prépare ton colis !
+
+\- Passage à « Terminée » : e-mail reçu = Tes jeux sont en route !
+
+\- Remarque : Pour chaque hangement de statut, un email est envoyé
 
